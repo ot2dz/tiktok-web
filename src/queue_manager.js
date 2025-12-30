@@ -1,4 +1,3 @@
-```javascript
 import TikTokAPI from './tiktok_api.js';
 import TikTokRecorder from './recorder.js';
 
@@ -16,7 +15,7 @@ class QueueManager {
     addUser(user) {
         if (!this.users.includes(user)) {
             this.users.push(user);
-            console.log(`Added user ${ user } to monitoring list.`);
+            console.log(`Added user ${user} to monitoring list.`);
             // Check immediately
             this.checkUser(user);
         }
@@ -28,7 +27,7 @@ class QueueManager {
             const { stop } = this.activeRecordings.get(user);
             stop();
             this.activeRecordings.delete(user);
-            console.log(`Stopped recording and removed user ${ user }.`);
+            console.log(`Stopped recording and removed user ${user}.`);
         }
     }
 
@@ -72,7 +71,7 @@ class QueueManager {
 
             const isAlive = await this.api.isRoomAlive(roomId);
             if (isAlive) {
-                console.log(`User ${ user } is LIVE! Starting recording...`);
+                console.log(`User ${user} is LIVE! Starting recording...`);
                 const liveUrl = await this.api.getLiveUrl(roomId);
 
                 if (liveUrl) {
@@ -83,19 +82,19 @@ class QueueManager {
 
                     promise
                         .then((outputPath) => {
-                            console.log(`Recording finished for ${ user }: ${ outputPath } `);
+                            console.log(`Recording finished for ${user}: ${outputPath} `);
                         })
                         .catch((err) => {
-                            console.error(`Recording error for ${ user }: `, err.message);
+                            console.error(`Recording error for ${user}: `, err.message);
                         })
                         .finally(() => {
                             this.activeRecordings.delete(user);
-                            console.log(`Removed ${ user } from active recordings.`);
+                            console.log(`Removed ${user} from active recordings.`);
                         });
                 }
             }
         } catch (error) {
-            console.error(`Error checking ${ user }: `, error.message);
+            console.error(`Error checking ${user}: `, error.message);
         }
     }
 
@@ -104,21 +103,21 @@ class QueueManager {
             const { stop } = this.activeRecordings.get(user);
             stop();
             this.activeRecordings.delete(user);
-            console.log(`Stopped recording for ${ user }(User request).`);
+            console.log(`Stopped recording for ${user}(User request).`);
         }
         this.pausedUsers.add(user);
-        console.log(`User ${ user } paused.`);
+        console.log(`User ${user} paused.`);
     }
 
     restartRecording(user) {
         this.pausedUsers.delete(user);
-        console.log(`User ${ user } resumed.`);
+        console.log(`User ${user} resumed.`);
 
         if (this.activeRecordings.has(user)) {
             const { stop } = this.activeRecordings.get(user);
             stop();
             this.activeRecordings.delete(user);
-            console.log(`Restarting recording for ${ user }...`);
+            console.log(`Restarting recording for ${user}...`);
         }
 
         // Trigger immediate check
@@ -139,4 +138,3 @@ class QueueManager {
 }
 
 export default QueueManager;
-```

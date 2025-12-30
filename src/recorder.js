@@ -1,4 +1,3 @@
-```javascript
 import ffmpeg from 'fluent-ffmpeg';
 import path from 'path';
 import fs from 'fs';
@@ -14,10 +13,10 @@ class TikTokRecorder {
 
     startRecording(streamUrl, username) {
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-        const filename = `${ username }_${ timestamp }.mp4`;
+        const filename = `${username}_${timestamp}.mp4`;
         const outputPath = path.join(this.downloadsDir, filename);
 
-        console.log(`Starting recording for ${ username } to ${ outputPath } `);
+        console.log(`Starting recording for ${username} to ${outputPath} `);
 
         let command;
         const promise = new Promise((resolve, reject) => {
@@ -35,11 +34,11 @@ class TikTokRecorder {
                     console.log('Spawned Ffmpeg with command: ' + cmdLine);
                 })
                 .on('error', (err) => {
-                    console.error(`Recording error for ${ username }: `, err.message);
+                    console.error(`Recording error for ${username}: `, err.message);
                     reject(err);
                 })
                 .on('end', () => {
-                    console.log(`Recording finished for ${ username }`);
+                    console.log(`Recording finished for ${username}`);
                     resolve(outputPath);
                 })
                 .run();
@@ -57,4 +56,3 @@ class TikTokRecorder {
 }
 
 export default TikTokRecorder;
-```
