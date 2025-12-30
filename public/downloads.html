@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Downloads - TikTok Recorder</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            padding: 2rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #fe2c55;
+            margin-bottom: 2rem;
+        }
+
+        .nav-link {
+            display: block;
+            margin-bottom: 1rem;
+            color: #666;
+            text-decoration: none;
+        }
+
+        .nav-link:hover {
+            text-decoration: underline;
+        }
+
+        table {
+            width: 100%;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-collapse: collapse;
+            overflow: hidden;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .btn {
+            padding: 5px 10px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            margin-right: 5px;
+        }
+
+        .btn-download {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .btn-delete {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+
+<body>
+    <a href="/" class="nav-link">← Back to Recorder</a>
+    <h1>Recorded Videos</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Filename</th>
+                <th>Size</th>
+                <th>Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="filesTableBody">
+            <!-- Files will be populated here -->
+        </tbody>
+    </table>
+
+    <script>
+        const API_URL = '/api/files';
+
+        function formatBytes(bytes, decimals = 2) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+
+        function formatDate(dateString) {
+            return new Date(dateString).toLocaleString();
+        }
+
+        async function fetchFiles() {
+            try {
+                const response = await fetch(API_URL);
+                const files = await response.json();
+                renderTable(files);
+            } catch (error) {
+                console.error('Error fetching files:', error);
+            }
+        }
+
+        async function deleteFile(filename) {
+            if (!confirm(`Are you sure you want to delete ${filename}?`)) return;
+
+            try {
+                const response = await fetch(`${API_URL}/${filename}`, {
+                    method: 'DELETE'
+                });
+                if (response.ok) {
+                    fetchFiles();
+                } else {
+                    alert('Failed to delete file');
+                }
+            } catch (error) {
+                console.error('Error deleting file:', error);
+            }
+        }
+
+        function renderTable(files) {
+            const tbody = document.getElementById('filesTableBody');
+            tbody.innerHTML = '';
+
+            if (files.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">No recordings found</td></tr>';
+                return;
+            }
+
+            files.forEach(file => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${file.filename}</td>
+                    <td>${formatBytes(file.size)}</td>
+                    <td>${formatDate(file.date)}</td>
+                    <td>
+                        <a href="/downloads/${file.filename}" class="btn btn-download" download>Download</a>
+                        <button class="btn btn-delete" onclick="deleteFile('${file.filename}')">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        fetchFiles();
+    </script>
+</body>
+
+</html>
