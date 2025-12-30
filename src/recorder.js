@@ -1,47 +1,48 @@
-const ffmpeg = require('fluent-ffmpeg');
-const path = require('path');
-const fs = require('fs');
+```javascript
+import ffmpeg from 'fluent-ffmpeg';
+import path from 'path';
+import fs from 'fs';
 
 class TikTokRecorder {
-    constructor(outputDir = 'downloads') {
-        this.outputDir = outputDir;
-        if (!fs.existsSync(this.outputDir)) {
-            fs.mkdirSync(this.outputDir, { recursive: true });
+    constructor() {
+        // Ensure downloads directory exists
+        this.downloadsDir = path.join(process.cwd(), 'downloads');
+        if (!fs.existsSync(this.downloadsDir)) {
+            fs.mkdirSync(this.downloadsDir);
         }
     }
 
-    startRecording(liveUrl, username) {
+    startRecording(streamUrl, username) {
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-        const filename = `${username}_${timestamp}.mp4`;
-        const outputPath = path.join(this.outputDir, filename);
+        const filename = `${ username }_${ timestamp }.mp4`;
+        const outputPath = path.join(this.downloadsDir, filename);
 
-        console.log(`Starting recording for ${username} to ${outputPath}`);
+        console.log(`Starting recording for ${ username } to ${ outputPath } `);
 
         let command;
         const promise = new Promise((resolve, reject) => {
-            command = ffmpeg(liveUrl)
+            command = ffmpeg(streamUrl)
                 .inputOptions([
                     '-headers', 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.6478.127 Safari/537.36',
-                    '-rw_timeout', '15000000', // 15 seconds timeout
+                    '-rw_timeout', '15000000' // 15 seconds timeout
                 ])
                 .outputOptions([
-                    '-c', 'copy', // Copy stream without re-encoding
-                    '-bsf:a', 'aac_adtstoasc', // Fix audio stream
+                    '-c', 'copy',
+                    '-bsf:a', 'aac_adtstoasc'
                 ])
                 .output(outputPath)
-                .on('start', (commandLine) => {
-                    console.log('Spawned Ffmpeg with command: ' + commandLine);
+                .on('start', (cmdLine) => {
+                    console.log('Spawned Ffmpeg with command: ' + cmdLine);
                 })
                 .on('error', (err) => {
-                    console.error('Error:', err.message);
+                    console.error(`Recording error for ${ username }: `, err.message);
                     reject(err);
                 })
                 .on('end', () => {
-                    console.log('Recording finished!');
+                    console.log(`Recording finished for ${ username }`);
                     resolve(outputPath);
-                });
-
-            command.run();
+                })
+                .run();
         });
 
         return {
@@ -55,4 +56,5 @@ class TikTokRecorder {
     }
 }
 
-module.exports = TikTokRecorder;
+export default TikTokRecorder;
+```
