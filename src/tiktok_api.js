@@ -16,24 +16,32 @@ class TikTokAPI {
 
     async getRoomIdFromUser(username) {
         try {
-            // Use tikrec.com to get signed URL (bypassing X-Bogus for now)
-            const tikrecUrl = `https://tikrec.com/api/v1/room_id_sign/${username}`;
-            const tikrecResponse = await this.client.get(tikrecUrl);
+            // Fallback: Scrape the live page directly
+            // This is more reliable than 3rd party APIs which go down
+            const url = `https://www.tiktok.com/@${username}/live`;
+            const response = await this.client.get(url);
+            const html = response.data;
 
-            if (!tikrecResponse.data || !tikrecResponse.data.data || !tikrecResponse.data.data.url) {
-                console.error(`Could not get signed URL for ${username}`);
-                return null;
+            // Look for roomId in the HTML
+            // Pattern 1: "roomId":"1234567890"
+            const match1 = html.match(/"roomId":"(\d+)"/);
+            if (match1) {
+                return match1[1];
             }
 
-            const signedUrl = tikrecResponse.data.data.url;
-
-            // Now fetch the actual room ID from TikTok using the signed URL
-            const response = await this.client.get(signedUrl);
-            const data = response.data;
-
-            if (data && data.data && data.data.user && data.data.user.roomId) {
-                return data.data.user.roomId;
+            // Pattern 2: "room_id":1234567890
+            const match2 = html.match(/"room_id":(\d+)/);
+            if (match2) {
+                return match2[1];
             }
+
+            // Pattern 3: "roomId": "1234567890" (with spaces)
+            const match3 = html.match(/"roomId":\s*"(\d+)"/);
+            if (match3) {
+                return match3[1];
+            }
+
+            console.error(`Room ID not found in HTML for ${username}`);
             return null;
         } catch (error) {
             console.error(`Error getting room ID for ${username}:`, error.message);
@@ -59,10 +67,34 @@ class TikTokAPI {
 
     async getLiveUrl(roomId) {
         try {
+            const url = `https://webcast.tiktok.com/webcast/room/info/?aid=1988&room_id=${roomId}`;
+            const response = await this.client.get(url);
+            const data = response.data;
+
+            if (data.data?.status_code === 4003110) {
+                throw new Error("Live restriction (Age restricted or region blocked)");
+            }
+
+            const streamUrlData = data.data?.stream_url;
+            if (!streamUrlData) {
+                throw new Error("Stream URL data not found");
+            }
+
+            const sdkDataStr = streamUrlData.live_core_sdk_data?.pull_data?.stream_data;
+            let sdkData = {};
+            if (sdkDataStr) {
+                sdkData = JSON.parse(sdkDataStr).data;
+            }
+
             const qualities = streamUrlData.live_core_sdk_data?.pull_data?.options?.qualities || [];
 
             if (!qualities.length) {
-                return null;
+                // Fallback to legacy URLs if no qualities found
+                return streamUrlData.flv_pull_url?.FULL_HD1 ||
+                    streamUrlData.flv_pull_url?.HD1 ||
+                    streamUrlData.flv_pull_url?.SD2 ||
+                    streamUrlData.flv_pull_url?.SD1 ||
+                    streamUrlData.rtmp_pull_url;
             }
 
             // Map qualities to find the best one
@@ -74,21 +106,28 @@ class TikTokAPI {
             let bestLevel = -1;
             let bestFlv = null;
 
-            for (const [sdkKey, entry] of Object.entries(sdkData)) {
-                const level = levelMap[sdkKey] || -1;
-                if (level > bestLevel) {
-                    bestLevel = level;
-                    bestFlv = entry.main?.flv;
+            // If we have SDK data, use it to find the best FLV
+            if (sdkData) {
+                for (const [sdkKey, entry] of Object.entries(sdkData)) {
+                    const level = levelMap[sdkKey] || -1;
+                    if (level > bestLevel) {
+                        bestLevel = level;
+                        bestFlv = entry.main?.flv;
+                    }
                 }
             }
 
-            return bestFlv;
+            if (bestFlv) return bestFlv;
+
+            // Fallback if SDK parsing failed but we have qualities
+            return streamUrlData.flv_pull_url?.FULL_HD1 || streamUrlData.rtmp_pull_url;
 
         } catch (error) {
             console.error("Error getting Live URL:", error.message);
-            throw error;
+            return null;
         }
     }
 }
 
 export default TikTokAPI;
+
